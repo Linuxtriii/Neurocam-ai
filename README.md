@@ -1,4 +1,4 @@
-# NEUROCRAM // AI
+# NEUROCAM // AI
 
 A GenZ Cyberpunk-themed AI Exam & Study Assistant built with **FastAPI**, **FAISS**, **LangChain Text Splitters**, **pypdf**, and **Google GenAI (`gemini-2.5-flash` + `models/text-embedding-004`)**.
 
