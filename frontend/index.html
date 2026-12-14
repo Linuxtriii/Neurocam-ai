@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEUROCRAM // AI — Cyber Study &amp; Exam Engine</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            void: '#05050A',
+            cyanNeon: '#00F5D4',
+            magentaNeon: '#FF007F',
+            limeNeon: '#CCFF00',
+            violetNeon: '#7000FF',
+          },
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            sans: ['Space Grotesk', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Markdown, Sanitization & Syntax Highlighting -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/tokyo-night-dark.min.css"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.7/dist/purify.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js"></script>
+
+  <!-- Custom Cyberpunk Styles -->
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="bg-void text-slate-100 font-sans antialiased selection:bg-cyanNeon/30 selection:text-cyanNeon overflow-x-hidden">
+  <!-- Animated Cyber-Grid & Radial Neon Mesh Background -->
+  <div class="cyber-bg" aria-hidden="true">
+    <div class="cyber-mesh"></div>
+    <div class="cyber-grid"></div>
+    <div class="cyber-scanline"></div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm pointer-events-none"></div>
+
+  <!-- App Shell -->
+  <div class="relative z-10 min-h-screen flex flex-col lg:flex-row">
+    <!-- LEFT HUD SIDEBAR (290px on desktop) -->
+    <aside class="w-full lg:w-[290px] lg:min-w-[290px] lg:h-screen lg:sticky lg:top-0 border-b lg:border-b-0 lg:border-r border-cyanNeon/20 bg-[#080A14]/85 backdrop-blur-2xl flex flex-col justify-between p-4 gap-4 overflow-y-auto cyber-scroll">
+      <div class="flex flex-col gap-4">
+        <!-- Brand Logo with Glitch Hover -->
+        <div class="hud-panel chamfer-sm p-3.5 border border-cyanNeon/30">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-mono text-[10px] tracking-[0.2em] text-cyanNeon/80 uppercase">V2.5 // NEURAL HUD</span>
+            <span class="inline-flex items-center gap-1.5 font-mono text-[10px] text-limeNeon">
+              <span class="pulse-dot bg-limeNeon"></span> LIVE
+            </span>
+          </div>
+          <h1 class="glitch-logo font-display text-xl font-black tracking-wider text-white cursor-default" data-text="NEUROCRAM // AI">
+            NEUROCRAM <span class="text-cyanNeon">//</span> <span class="text-magentaNeon">AI</span>
+          </h1>
+          <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+            Upload notes &amp; syllabus. Hack the exam curve.
+          </p>
+        </div>
+
+        <!-- DATA INGESTION ZONE -->
+        <section class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] font-bold tracking-widest text-cyanNeon uppercase">
+              // DATA INGESTION ZONE
+            </span>
+            <span id="file-count-badge" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-cyanNeon/10 text-cyanNeon border border-cyanNeon/30">
+              0 PDFs
+            </span>
+          </div>
+
+          <!-- Upload Slot / Category Selector -->
+          <div class="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Upload Document Category">
+            <button type="button" class="cat-slot-btn" data-category="syllabus">[SYLLABUS]</button>
+            <button type="button" class="cat-slot-btn" data-category="pyq">[PYQ PAPERS]</button>
+            <button type="button" class="cat-slot-btn active" data-category="notes">[STUDY NOTES]</button>
+          </div>
+
+          <div
+            id="drop-zone"
+            role="button"
+            tabindex="0"
+            aria-label="Drop PDF files here or click to browse"
+            class="drop-zone chamfer-md p-4 text-center cursor-pointer transition-all duration-300 group"
+          >
+            <input id="pdf-input" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+            <div class="mx-auto w-10 h-10 rounded-lg bg-cyanNeon/10 border border-cyanNeon/30 flex items-center justify-center mb-2 group-hover:scale-110 group-hover:border-cyanNeon transition-transform">
+              <svg class="w-5 h-5 text-cyanNeon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+              </svg>
+            </div>
+            <p class="font-display text-xs font-bold tracking-wider text-slate-100">
+              DROP PDFs HERE
+            </p>
+            <p id="drop-zone-cat-hint" class="font-mono text-[10px] text-limeNeon mt-1">
+              Tagging as: [STUDY NOTES] • Multi-PDF
+            </p>
+          </div>
+
+          <!-- Upload / Vision OCR Progress Indicator -->
+          <div id="upload-progress-wrap" class="hidden flex-col gap-1.5 hud-panel p-2.5 rounded-lg border border-magentaNeon/35">
+            <div class="flex items-center justify-between font-mono text-[10px]">
+              <span id="upload-progress-stage" class="text-magentaNeon">PARSING PDF // VISION OCR CHECK...</span>
+              <span id="upload-progress-time" class="text-cyanNeon">0.0s</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/60">
+              <div id="upload-progress-bar" class="h-full w-1/3 bg-gradient-to-r from-cyanNeon via-magentaNeon to-limeNeon transition-all duration-300"></div>
+            </div>
+          </div>
+
+          <!-- Category Readiness Strip -->
+          <div id="cat-summary-strip" class="font-mono text-[10px] text-slate-400 flex items-center justify-between px-1">
+            <span>SYL: <strong id="count-syl" class="text-cyanNeon">0</strong></span>
+            <span>PYQ: <strong id="count-pyq" class="text-magentaNeon">0</strong></span>
+            <span>NOTES: <strong id="count-notes" class="text-limeNeon">0</strong></span>
+          </div>
+
+          <!-- Uploaded File Pills -->
+          <div id="file-list" class="flex flex-col gap-2 max-h-44 overflow-y-auto cyber-scroll pr-0.5">
+            <div id="empty-files-hint" class="font-mono text-[11px] text-slate-500 border border-dashed border-slate-700/80 rounded-lg px-3 py-2.5 text-center">
+              No PDFs ingested yet.
+            </div>
+          </div>
+        </section>
+
+        <!-- INITIALIZE NEURAL INDEX CTA + Progress -->
+        <section class="flex flex-col gap-2">
+          <button
+            id="init-index-btn"
+            type="button"
+            class="cta-cyber chamfer-sm relative w-full py-3 px-4 font-display text-xs font-extrabold tracking-widest uppercase text-void transition-all disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            <span class="relative z-10 flex items-center justify-center gap-2">
+              <svg id="index-btn-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span id="index-btn-label">INITIALIZE NEURAL INDEX</span>
+            </span>
+          </button>
+
+          <!-- Animated Indexing Progress Bar -->
+          <div id="index-progress-wrap" class="hidden flex-col gap-1.5 hud-panel p-2.5 rounded-lg border border-cyanNeon/25">
+            <div class="flex items-center justify-between font-mono text-[10px]">
+              <span id="index-progress-stage" class="text-cyanNeon">PARSING VECTORS...</span>
+              <span id="index-progress-pct" class="text-limeNeon">0%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/60">
+              <div id="index-progress-bar" class="h-full w-0 bg-gradient-to-r from-cyanNeon via-limeNeon to-magentaNeon transition-all duration-300"></div>
+            </div>
+          </div>
+
+          <div id="index-metrics" class="hidden font-mono text-[10px] text-slate-300 bg-slate-900/70 border border-limeNeon/30 rounded-lg px-2.5 py-2 flex items-center justify-between">
+            <span class="text-limeNeon">INDEX ACTIVE</span>
+            <span id="index-chunks-label">0 CHUNKS</span>
+          </div>
+        </section>
+
+        <!-- Collapsible Gemini API Key Input -->
+        <section class="hud-panel rounded-xl border border-violetNeon/35 overflow-hidden">
+          <button
+            id="api-key-toggle"
+            type="button"
+            aria-expanded="false"
+            class="w-full flex items-center justify-between px-3 py-2.5 text-left hover:bg-violetNeon/10 transition-colors"
+          >
+            <span class="flex items-center gap-2 font-mono text-[11px] font-bold tracking-wider text-slate-200">
+              <span class="w-2 h-2 rounded-full bg-violetNeon shadow-[0_0_8px_#7000FF]"></span>
+              GEMINI API KEY
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span id="env-key-badge" class="font-mono text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+                CHECKING
+              </span>
+              <svg id="api-key-chevron" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
+          </button>
+
+          <div id="api-key-body" class="hidden px-3 pb-3 pt-1 border-t border-slate-800/80 flex flex-col gap-2">
+            <div class="relative">
+              <input
+                id="api-key-input"
+                type="password"
+                autocomplete="off"
+                placeholder="AIza... (optional if .env set)"
+                class="w-full bg-[#05050A] border border-slate-700 focus:border-cyanNeon rounded-lg pl-2.5 pr-8 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:shadow-[0_0_12px_rgba(0,245,212,0.25)]"
+              />
+              <button
+                id="toggle-key-vis"
+                type="button"
+                title="Show or hide API key"
+                class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyanNeon text-xs font-mono"
+              >
+                EYE
+              </button>
+            </div>
+            <p class="font-mono text-[10px] text-slate-400 leading-snug">
+              Stored locally in browser session. Falls back to server <code class="text-cyanNeon">.env</code> if blank.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Sidebar Footer Diagnostics -->
+      <div class="pt-3 border-t border-slate-800/80 font-mono text-[10px] text-slate-500 flex items-center justify-between">
+        <span>MODEL: <span id="footer-model-name" class="text-slate-300">gemini-3.5-flash-lite</span></span>
+        <span>VEC: <span class="text-cyanNeon">FAISS</span></span>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 flex flex-col min-w-0">
+      <!-- Top Status Ticker & Tab Header -->
+      <header class="sticky top-0 z-30 bg-[#070912]/80 backdrop-blur-xl border-b border-cyanNeon/20 px-4 sm:px-6 py-3 flex flex-col gap-3">
+        <!-- Animated Status Ticker -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 px-3 py-1 rounded-full bg-slate-900/90 border border-cyanNeon/30 shadow-[0_0_15px_rgba(0,245,212,0.12)]">
+            <span id="status-pulse-dot" class="pulse-dot bg-cyanNeon"></span>
+            <span id="system-ticker-text" class="font-mono text-[11px] font-medium tracking-wider text-cyanNeon ticker-shimmer">
+              SYSTEM ONLINE // RAG ENGINE READY
+            </span>
+          </div>
+
+          <div class="hidden sm:flex items-center gap-3 font-mono text-[11px] text-slate-400">
+            <span id="header-doc-stat">DOCS: <strong class="text-slate-200">0</strong></span>
+            <span class="text-slate-700">|</span>
+            <span id="header-index-stat">INDEX: <strong class="text-magentaNeon">STANDBY</strong></span>
+          </div>
+        </div>
+
+        <!-- 3 Interactive Module Tabs -->
+        <nav class="flex items-center gap-2 overflow-x-auto pb-0.5" role="tablist" aria-label="NEUROCRAM Modules">
+          <button
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-tab="chat"
+            class="tab-btn active flex items-center gap-2 px-4 py-2 font-display text-xs font-bold tracking-wider uppercase transition-all whitespace-nowrap"
+          >
+            <span class="text-cyanNeon">01</span> NEURAL CHAT
+            <span class="tab-indicator"></span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-tab="notes"
+            class="tab-btn flex items-center gap-2 px-4 py-2 font-display text-xs font-bold tracking-wider uppercase transition-all whitespace-nowrap"
+          >
+            <span class="text-limeNeon">02</span> FLASH NOTES
+            <span class="tab-indicator"></span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-tab="exam"
+            class="tab-btn flex items-center gap-2 px-4 py-2 font-display text-xs font-bold tracking-wider uppercase transition-all whitespace-nowrap"
+          >
+            <span class="text-magentaNeon">03</span> EXAM HACKER
+            <span class="tab-indicator"></span>
+          </button>
+        </nav>
+      </header>
+
+      <!-- TAB PANELS -->
+      <div class="flex-1 p-4 sm:p-6 flex flex-col">
+        <!-- TAB 1: NEURAL CHAT (RAG Q&A) -->
+        <section id="panel-chat" class="tab-panel active flex-1 flex flex-col gap-4 max-w-5xl w-full mx-auto">
+          <!-- Quick-fire Starter Prompt Chips -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono text-[10px] text-slate-400 uppercase tracking-widest mr-1">QUICK-FIRE:</span>
+            <button type="button" class="prompt-chip" data-prompt="Explain the most important core concepts from my uploaded notes in simple terms with examples.">
+              Explain core concepts simply
+            </button>
+            <button type="button" class="prompt-chip" data-prompt="Extract and explain all key formulas, equations, or algorithms mentioned in these documents.">
+              Key formulas &amp; algorithms
+            </button>
+            <button type="button" class="prompt-chip" data-prompt="Give me 5 high-probability viva / short-answer questions with crisp model answers based on the notes.">
+              5 rapid viva questions
+            </button>
+            <button type="button" class="prompt-chip" data-prompt="Compare and contrast the major methods, protocols, or architectures covered in the notes.">
+              Compare key methods
+            </button>
+          </div>
+
+          <!-- Chat Terminal Container -->
+          <div class="hud-panel chamfer-lg flex-1 min-h-[430px] max-h-[62vh] flex flex-col border border-cyanNeon/25 overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-slate-800/80 bg-[#070913]/80 flex items-center justify-between">
+              <div class="flex items-center gap-2 font-mono text-[11px] text-slate-300">
+                <span class="w-2 h-2 rounded-full bg-cyanNeon"></span>
+                <span>RAG_TERMINAL // GROUNDED_QA</span>
+              </div>
+              <button
+                id="clear-chat-btn"
+                type="button"
+                class="font-mono text-[10px] text-slate-400 hover:text-magentaNeon transition-colors uppercase tracking-wider"
+              >
+                [CLEAR BUFFER]
+              </button>
+            </div>
+
+            <!-- Messages Scroll Area -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto cyber-scroll p-4 sm:p-5 flex flex-col gap-4">
+              <!-- Welcome AI Bubble -->
+              <div class="chat-msg ai-msg">
+                <div class="msg-meta font-mono text-[10px] text-cyanNeon mb-1.5 flex items-center gap-2">
+                  <span>NEUROCRAM // AI</span>
+                  <span class="text-slate-600">•</span>
+                  <span class="text-slate-400">RAG CORE STANDBY</span>
+                </div>
+                <div class="prose-cyber text-sm text-slate-200 leading-relaxed">
+                  <p>
+                    Welcome to <strong>NEUROCRAM // AI</strong>. Drop your lecture PDFs &amp; syllabus in the
+                    <span class="text-cyanNeon font-mono">DATA INGESTION ZONE</span>, hit
+                    <span class="text-limeNeon font-mono">INITIALIZE NEURAL INDEX</span>, and fire away.
+                  </p>
+                  <p class="text-xs text-slate-400 mt-1">
+                    Every answer is grounded in your uploaded documents with page-level source citations.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cyber-Wave Typing Indicator -->
+            <div id="chat-typing" class="hidden px-5 py-3 border-t border-slate-800/70 bg-[#080B16]/90 items-center gap-3">
+              <div class="cyber-wave" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <span class="font-mono text-xs text-cyanNeon tracking-wider">RETRIEVING VECTORS &amp; SYNTHESIZING...</span>
+            </div>
+          </div>
+
+          <!-- Chat Input Bar -->
+          <form id="chat-form" class="hud-panel chamfer-sm p-2 border border-cyanNeon/30 flex items-end gap-2 focus-within:border-cyanNeon focus-within:shadow-[0_0_20px_rgba(0,245,212,0.2)] transition-all">
+            <textarea
+              id="chat-input"
+              rows="1"
+              placeholder="Ask anything from your notes... (Enter to send, Shift+Enter for newline)"
+              class="flex-1 bg-transparent px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none resize-none max-h-36 cyber-scroll"
+            ></textarea>
+            <button
+              id="chat-send-btn"
+              type="submit"
+              class="cta-cyber chamfer-sm px-5 py-2.5 font-display text-xs font-bold tracking-widest uppercase text-void shrink-0"
+            >
+              TRANSMIT
+            </button>
+          </form>
+        </section>
+
+        <!-- TAB 2: FLASH NOTES (Smart Summary) -->
+        <section id="panel-notes" class="tab-panel hidden flex-col gap-5 max-w-6xl w-full mx-auto">
+          <!-- Controls Header -->
+          <div class="hud-panel chamfer-md p-4 border border-limeNeon/30 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display text-base sm:text-lg font-extrabold tracking-wide text-white">
+                FLASH NOTES <span class="text-limeNeon">// BENTO SYNTHESIZER</span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Distill all indexed PDFs into TL;DR, Core Concepts, Formulas &amp; Cheat-Sheet Bullets.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <input
+                id="notes-focus-input"
+                type="text"
+                placeholder="Optional focus topic (e.g. Normalization)"
+                class="bg-[#05050A] border border-slate-700 focus:border-limeNeon rounded-lg px-3 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none w-56"
+              />
+              <button
+                id="generate-notes-btn"
+                type="button"
+                class="btn-lime chamfer-sm px-4 py-2 font-display text-xs font-bold tracking-wider uppercase"
+              >
+                GENERATE FLASH NOTES
+              </button>
+              <button
+                id="copy-md-btn"
+                type="button"
+                disabled
+                class="btn-outline-cyan px-3 py-2 rounded-lg font-mono text-[11px] disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                COPY MARKDOWN
+              </button>
+              <button
+                id="export-md-btn"
+                type="button"
+                disabled
+                class="btn-outline-magenta px-3 py-2 rounded-lg font-mono text-[11px] disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                EXPORT .MD
+              </button>
+            </div>
+          </div>
+
+          <!-- Loading Skeleton -->
+          <div id="notes-loading" class="hidden hud-panel chamfer-md p-8 border border-limeNeon/30 text-center">
+            <div class="cyber-wave mx-auto mb-3 justify-center">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <p class="font-mono text-xs text-limeNeon tracking-widest uppercase">
+              DISTILLING LECTURE CORPUS INTO BENTO CHEAT-SHEET...
+            </p>
+          </div>
+
+          <!-- Empty State -->
+          <div id="notes-empty" class="hud-panel chamfer-md p-10 border border-slate-800 text-center">
+            <p class="font-display text-sm text-slate-300 tracking-wider uppercase">NO FLASH NOTES SYNTHESIZED YET</p>
+            <p class="font-mono text-xs text-slate-500 mt-2">
+              Initialize the neural index in the sidebar, then click <span class="text-limeNeon">GENERATE FLASH NOTES</span>.
+            </p>
+          </div>
+
+          <!-- Bento Grid Results -->
+          <div id="notes-bento" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- TL;DR Hero Bento Card -->
+            <article class="lg:col-span-12 hud-panel chamfer-md p-5 border border-cyanNeon/35 hover-glow-cyan">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-mono text-xs font-bold tracking-widest text-cyanNeon uppercase">// 01 TL;DR SUMMARY</span>
+                <span id="notes-sources-tag" class="font-mono text-[10px] text-slate-400"></span>
+              </div>
+              <p id="notes-tldr" class="text-sm sm:text-base text-slate-100 leading-relaxed"></p>
+            </article>
+
+            <!-- Core Concepts Bento Card -->
+            <article class="lg:col-span-7 hud-panel chamfer-md p-5 border border-violetNeon/40 hover-glow-violet flex flex-col gap-3">
+              <span class="font-mono text-xs font-bold tracking-widest text-purple-300 uppercase">// 02 CORE CONCEPTS</span>
+              <div id="notes-concepts" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </article>
+
+            <!-- Cheat-Sheet Bullets Bento Card -->
+            <article class="lg:col-span-5 hud-panel chamfer-md p-5 border border-limeNeon/35 hover-glow-lime flex flex-col gap-3">
+              <span class="font-mono text-xs font-bold tracking-widest text-limeNeon uppercase">// 03 CHEAT-SHEET BULLETS</span>
+              <ul id="notes-bullets" class="flex flex-col gap-2.5 text-sm text-slate-200"></ul>
+            </article>
+
+            <!-- Must-Know Formulas / Definitions Bento Card -->
+            <article class="lg:col-span-12 hud-panel chamfer-md p-5 border border-magentaNeon/35 hover-glow-magenta flex flex-col gap-3">
+              <span class="font-mono text-xs font-bold tracking-widest text-magentaNeon uppercase">// 04 MUST-KNOW FORMULAS &amp; DEFINITIONS</span>
+              <div id="notes-formulas" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- TAB 3: EXAM HACKER & PYQ PATTERN PREDICTOR -->
+        <section id="panel-exam" class="tab-panel hidden flex-col gap-5 max-w-6xl w-full mx-auto">
+          <!-- Mode Selector & PYQ Predictor Controls -->
+          <div class="hud-panel chamfer-md p-4 sm:p-5 border border-magentaNeon/35 flex flex-col gap-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="font-display text-base sm:text-lg font-extrabold tracking-wide text-white">
+                    EXAM HACKER <span class="text-magentaNeon">// PYQ PATTERN &amp; PREDICTOR</span>
+                  </h2>
+                  <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-cyanNeon/15 border border-cyanNeon/40 text-cyanNeon">
+                    CROSS-MAP ENGINE
+                  </span>
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  Cross-analyzes <span class="text-magentaNeon font-mono">[PYQ PAPERS]</span>, <span class="text-cyanNeon font-mono">[SYLLABUS]</span> &amp; <span class="text-limeNeon font-mono">[STUDY NOTES]</span> to generate pattern-matched predictive papers.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  id="download-paper-btn"
+                  type="button"
+                  disabled
+                  class="btn-outline-cyan px-3.5 py-2.5 rounded-lg font-mono text-[11px] font-bold disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  DOWNLOAD SUGGESTIVE PAPER (.MD)
+                </button>
+                <button
+                  id="run-exam-btn"
+                  type="button"
+                  class="btn-magenta chamfer-sm px-5 py-2.5 font-display text-xs font-extrabold tracking-widest uppercase"
+                >
+                  HACK &amp; PREDICT PAPER
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Exam Mode Pills + Focus -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+              <div class="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Exam Mode">
+                <span class="font-mono text-[10px] text-slate-400 uppercase tracking-widest mr-1">EXAM MODE:</span>
+                <button type="button" class="mode-pill active" data-mode="MAKAUT / Semester">MAKAUT / Semester</button>
+                <button type="button" class="mode-pill" data-mode="GATE CSE">GATE CSE</button>
+                <button type="button" class="mode-pill" data-mode="Rapid Night-Before Cram">Rapid Night-Before Cram</button>
+              </div>
+
+              <input
+                id="exam-focus-input"
+                type="text"
+                placeholder="Optional module/unit focus (e.g. Module 3)"
+                class="bg-[#05050A] border border-slate-700 focus:border-magentaNeon rounded-lg px-3 py-1.5 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none w-full lg:w-64"
+              />
+            </div>
+
+            <!-- PYQ Pattern & Target Exam Inputs -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
+              <div class="md:col-span-5 flex flex-col gap-1">
+                <label for="target-exam-input" class="font-mono text-[10px] text-cyanNeon uppercase tracking-wider">
+                  Target Exam / Year
+                </label>
+                <input
+                  id="target-exam-input"
+                  type="text"
+                  value="MAKAUT Sem Exam 2026"
+                  placeholder="e.g. MAKAUT Sem Exam 2026 or GATE CSE 2027"
+                  class="bg-[#05050A] border border-slate-700 focus:border-cyanNeon rounded-lg px-3 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none"
+                />
+              </div>
+              <div class="md:col-span-7 flex flex-col gap-1">
+                <label for="paper-pattern-input" class="font-mono text-[10px] text-magentaNeon uppercase tracking-wider">
+                  Paper Pattern Rules
+                </label>
+                <input
+                  id="paper-pattern-input"
+                  type="text"
+                  value="Module-wise weightage, 2-mark MCQs/short, 5-mark & 10-mark long questions with OR choices"
+                  placeholder="e.g. Group A 10x1 MCQ, Group B 3x5, Group C 3x15 with OR"
+                  class="bg-[#05050A] border border-slate-700 focus:border-magentaNeon rounded-lg px-3 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Loading State -->
+          <div id="exam-loading" class="hidden hud-panel chamfer-md p-8 border border-magentaNeon/35 text-center">
+            <div class="cyber-wave mx-auto mb-3 justify-center">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <p class="font-mono text-xs text-magentaNeon tracking-widest uppercase">
+              CROSS-MAPPING PYQs TO SYLLABUS MODULES &amp; BUILDING PREDICTIVE PAPER...
+            </p>
+          </div>
+
+          <!-- Empty State -->
+          <div id="exam-empty" class="hud-panel chamfer-md p-10 border border-slate-800 text-center">
+            <p class="font-display text-sm text-slate-300 tracking-wider uppercase">PYQ PATTERN &amp; PREDICTOR STANDBY</p>
+            <p class="font-mono text-xs text-slate-500 mt-2">
+              Tag your PDFs as <span class="text-cyanNeon">[SYLLABUS]</span>, <span class="text-magentaNeon">[PYQ PAPERS]</span>, and <span class="text-limeNeon">[STUDY NOTES]</span>, then click <span class="text-magentaNeon">HACK &amp; PREDICT PAPER</span>.
+            </p>
+          </div>
+
+          <!-- Exam Hacker + PYQ Predictor Results -->
+          <div id="exam-results" class="hidden flex-col gap-5">
+            <!-- Strategy Brief -->
+            <div class="hud-panel chamfer-md p-4 border border-cyanNeon/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span class="font-mono text-[10px] font-bold tracking-widest text-cyanNeon uppercase">// TACTICAL BRIEF</span>
+                <p id="exam-strategy" class="text-sm text-slate-100 mt-1 leading-relaxed"></p>
+              </div>
+              <span id="exam-mode-badge" class="font-mono text-xs px-3 py-1 rounded-full bg-magentaNeon/15 border border-magentaNeon/40 text-magentaNeon shrink-0 self-start"></span>
+            </div>
+
+            <!-- PATTERN & WEIGHTAGE RADAR BENTO -->
+            <div class="hud-panel chamfer-lg p-5 border border-cyanNeon/40 flex flex-col gap-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+                <div>
+                  <span class="font-mono text-[10px] font-bold tracking-[0.2em] text-cyanNeon uppercase">// BENTO RADAR</span>
+                  <h3 class="font-display text-base font-extrabold tracking-wider text-white">
+                    PATTERN &amp; WEIGHTAGE RADAR
+                  </h3>
+                </div>
+                <span id="radar-corpus-badge" class="font-mono text-[10px] px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-slate-300"></span>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- 1. Repeated & Hot Topics -->
+                <section class="lg:col-span-7 rounded-xl bg-[#070A14]/90 border border-magentaNeon/30 p-4 flex flex-col gap-3">
+                  <span class="font-mono text-xs font-bold tracking-widest text-magentaNeon uppercase">
+                    // 01 REPEATED &amp; HOT TOPICS (PYQ + GAP ANALYSIS)
+                  </span>
+                  <div id="radar-repeated-list" class="flex flex-col gap-2.5"></div>
+                </section>
+
+                <!-- 2. Module-wise Marks Distribution -->
+                <section class="lg:col-span-5 rounded-xl bg-[#070A14]/90 border border-limeNeon/30 p-4 flex flex-col gap-3">
+                  <span class="font-mono text-xs font-bold tracking-widest text-limeNeon uppercase">
+                    // 02 MODULE-WISE MARKS DISTRIBUTION
+                  </span>
+                  <div id="radar-module-bars" class="flex flex-col gap-3"></div>
+                </section>
+              </div>
+
+              <!-- 3. Current-Year Predictive Question Paper -->
+              <section class="rounded-xl bg-[#060912]/95 border border-cyanNeon/35 p-4 sm:p-5 flex flex-col gap-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                  <div>
+                    <span class="font-mono text-[10px] text-cyanNeon uppercase tracking-widest">// 03 CURRENT-YEAR PREDICTIVE QUESTION PAPER</span>
+                    <h4 id="predictive-paper-title" class="font-display text-sm sm:text-base font-bold text-white mt-0.5"></h4>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span id="predictive-paper-meta" class="font-mono text-[11px] px-2.5 py-1 rounded bg-violetNeon/20 border border-violetNeon/40 text-purple-200"></span>
+                    <button
+                      id="download-paper-inline-btn"
+                      type="button"
+                      class="btn-outline-cyan px-3 py-1 rounded font-mono text-[10px] font-bold"
+                    >
+                      EXPORT .MD
+                    </button>
+                  </div>
+                </div>
+                <div id="predictive-paper-sections" class="flex flex-col gap-4"></div>
+              </section>
+            </div>
+
+            <!-- High-ROI Topics + Boss Fight Checklist -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <!-- High-ROI Topics -->
+              <section class="lg:col-span-6 hud-panel chamfer-md p-5 border border-limeNeon/35 flex flex-col gap-3">
+                <span class="font-mono text-xs font-bold tracking-widest text-limeNeon uppercase">// HIGH-ROI TARGET TOPICS</span>
+                <div id="exam-roi-list" class="flex flex-col gap-3"></div>
+              </section>
+
+              <!-- BOSS FIGHT CHECKLIST -->
+              <section class="lg:col-span-6 hud-panel chamfer-md p-5 border border-magentaNeon/35 flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-xs font-bold tracking-widest text-magentaNeon uppercase">// BOSS FIGHT CHECKLIST</span>
+                  <span id="checklist-pct-badge" class="font-mono text-xs font-bold text-limeNeon">0% CLEARED</span>
+                </div>
+                <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700/80">
+                  <div id="checklist-progress-bar" class="h-full w-0 bg-gradient-to-r from-magentaNeon via-violetNeon to-limeNeon transition-all duration-300"></div>
+                </div>
+                <div id="boss-checklist" class="flex flex-col gap-2.5 max-h-[380px] overflow-y-auto cyber-scroll pr-1"></div>
+              </section>
+            </div>
+
+            <!-- Probable Questions (2-Mark / 5-Mark / 10-Mark) -->
+            <section class="hud-panel chamfer-md p-5 border border-violetNeon/40 flex flex-col gap-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono text-xs font-bold tracking-widest text-cyanNeon uppercase">// PROBABLE EXAM QUESTIONS</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="qtier-pill active" data-tier="two_mark">2-MARK</button>
+                  <button type="button" class="qtier-pill" data-tier="five_mark">5-MARK</button>
+                  <button type="button" class="qtier-pill" data-tier="ten_mark">10-MARK</button>
+                </div>
+              </div>
+              <div id="exam-questions-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
